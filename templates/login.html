@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block bare %}
+<div class="login-wrap">
+  <section class="login-side">
+    <div class="brand"><span class="brand-mark">TS</span><div class="brand-name">TallySync</div></div>
+    <div>
+      <h1>Your Tally books, from anywhere.</h1>
+      <p>Sales, purchase orders, ledgers and stock from each department's Tally, refreshed every five minutes. Read-only, so nothing in Tally can change from here.</p>
+    </div>
+    <div class="login-depts">
+      {% for key, label in departments %}<span class="{{ dept_class(key) }}">{{ label }}</span>{% endfor %}
+    </div>
+  </section>
+  <section class="login-main">
+    <form class="login-card" method="post" autocomplete="on">
+      <h2>Sign in</h2>
+      <p class="muted">Use the account your administrator gave you.</p>
+      {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field"><span>Username</span><input type="text" name="username" required autofocus autocomplete="username"></label>
+      <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password"></label>
+      <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

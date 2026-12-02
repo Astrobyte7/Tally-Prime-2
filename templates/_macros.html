@@ -1,0 +1,61 @@
+{# Shared helpers #}
+{% macro cell(row, col) -%}
+  {%- set v = row[col.key] -%}
+  {%- if v is none or v == '' -%}<span class="muted">—</span>
+  {%- elif col.type == 'money' -%}{{ v|inr }}
+  {%- elif col.type == 'balance' -%}{{ v|drcr }}
+  {%- elif col.type == 'date' -%}{{ v|nicedate }}
+  {%- elif col.type == 'qty' -%}<span>{{ v|qty }}{% if col.unit_key and row[col.unit_key] %} <span class="muted">{{ row[col.unit_key] }}</span>{% endif %}</span>
+  {%- else -%}{{ v }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro linked(row, col) -%}
+  {%- if col.link and row[col.link_key] -%}
+    <a href="{{ url_for(col.link, **{col.link_arg: row[col.link_key]}) }}">{{ cell(row, col) }}</a>
+  {%- else -%}{{ cell(row, col) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro amount_class(col, row) -%}
+  {%- if col.type == 'balance' and row[col.key] -%}{{ 'amt-dr' if row[col.key] < 0 else 'amt-cr' }}{%- endif -%}
+{%- endmacro %}
+
+{% macro search_box(target, placeholder, total) %}
+<div class="search-box">
+  <input type="search" class="table-search" data-target="{{ target }}" placeholder="{{ placeholder }}" aria-label="Search">
+  <span class="muted small row-count" data-total="{{ total }}">{{ total }} records</span>
+</div>
+{% endmacro %}
+
+{# Print / CSV / Excel buttons for the page header #}
+{% macro page_actions(exports=true) %}
+<div class="page-actions">
+  <button type="button" class="btn btn-secondary js-print" title="Print this page">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5.5 7V3h9v4M5.5 14.5h-2v-6a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v6h-2"/><path d="M5.5 11.5h9V17h-9z"/></svg>
+    <span>Print</span>
+  </button>
+  {% if exports %}
+  <a class="btn btn-secondary" href="{{ export_url('csv') }}" title="Download as CSV">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 14v2.5h12V14"/></svg>
+    <span>CSV</span>
+  </a>
+  <a class="btn btn-secondary" href="{{ export_url('xlsx') }}" title="Download as Excel">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M3.5 8h13M3.5 12h13M8 3.5v13"/></svg>
+    <span>Excel</span>
+  </a>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# Standard page header: department tag, title, subtitle, actions #}
+{% macro page_head(title, sub=None, exports=true, actions=true, back=None) %}
+<div class="page-head">
+  <div class="page-head-text">
+    {% if back %}<a class="back-link" href="{{ back.url }}">← {{ back.label }}</a>{% endif %}
+    {% if dept_label %}<div class="dept-tag">{{ dept_label }}</div>{% endif %}
+    <h1 class="page-title">{{ title }}</h1>
+    {% if sub %}<div class="page-sub">{{ sub }}</div>{% endif %}
+  </div>
+  {% if actions %}{{ page_actions(exports) }}{% endif %}
+</div>
+{% endmacro %}

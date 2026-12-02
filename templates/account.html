@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block title %}My account{% endblock %}
+{% macro field(name, label, type='password', value='', hint=None, autocomplete=None) %}
+  <label class="field {{ 'has-error' if errors.get(name) }}">
+    <span>{{ label }}</span>
+    <input type="{{ type }}" name="{{ name }}" value="{{ value }}" {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+           {% if name in ('current_password', 'username') %}required{% endif %}>
+    {% if errors.get(name) %}<span class="error">{{ errors[name] }}</span>{% elif hint %}<span class="hint">{{ hint }}</span>{% endif %}
+  </label>
+{% endmacro %}
+{% block content %}
+{{ page_head('My account', sub='Change your username or password.', actions=false) }}
+
+<div class="account-grid">
+  <form class="panel" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ field('username', 'Username', type='text', value=form.get('username', user.username), autocomplete='username') }}
+    {{ field('new_password', 'New password', hint='At least 10 characters. Leave empty to keep your current password.', autocomplete='new-password') }}
+    {{ field('confirm_password', 'Repeat new password', autocomplete='new-password') }}
+    <hr class="sep">
+    {{ field('current_password', 'Current password', hint='Needed to confirm any change.', autocomplete='current-password') }}
+    <button type="submit" class="btn btn-primary">Save changes</button>
+  </form>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Sign-in details</h2></div>
+    <dl class="detail-grid">
+      <div><dt>Signed in as</dt><dd>{{ user.username }}</dd></div>
+      <div><dt>Last sign-in</dt><dd>{{ user.last_login_at|localtime }}</dd></div>
+      <div><dt>Password last changed</dt><dd>{{ user.updated_at|localtime }}</dd></div>
+    </dl>
+    <p class="muted small">Forgot your password? On Railway, set <code>ADMIN_PASSWORD_HASH</code> to a new hash
+      and add <code>RESET_ADMIN_PASSWORD=true</code>. After it redeploys, sign in and remove <code>RESET_ADMIN_PASSWORD</code>.</p>
+  </div>
+</div>
+{% endblock %}

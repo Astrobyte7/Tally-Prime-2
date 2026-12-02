@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import linked, search_box, amount_class, page_head with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{{ page_head(title, sub=(company.name if company and company.name else None)) }}
+
+{% if tabs %}
+<nav class="tabs" aria-label="Voucher types">
+  {% for t in tabs %}
+    <a href="{{ t.url }}" class="tab {{ 'active' if t.active }}">{{ t.label }}<span class="tab-count">{{ t.count }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<div class="panel panel-flush">
+  <div class="toolbar">
+    {% if date_filter or selects %}
+    <form class="filters" method="get">
+      {% for k, v in (hidden or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      {% if date_filter %}
+        <label>From <input type="date" name="from" value="{{ filter_from or '' }}"></label>
+        <label>To <input type="date" name="to" value="{{ filter_to or '' }}"></label>
+      {% endif %}
+      {% for s in selects or [] %}
+        {% if s.options %}
+        <label>{{ s.label }}
+          <select name="{{ s.name }}">
+            <option value="">All</option>
+            {% for o in s.options %}<option value="{{ o }}" {{ 'selected' if o == s.value }}>{{ o }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endif %}
+      {% endfor %}
+      <button class="btn btn-secondary" type="submit">Apply</button>
+      {% if filter_from or filter_to or (selects and selects|selectattr('value')|list) %}
+        <a class="btn btn-ghost" href="{{ request.path }}{% if hidden %}?{% for k, v in hidden.items() %}{{ k }}={{ v|urlencode }}{% endfor %}{% endif %}">Clear</a>
+      {% endif %}
+    </form>
+    {% endif %}
+    {{ search_box('dataTable', 'Search ' ~ title|lower ~ '…', rows|length) }}
+  </div>
+  {% if note %}<div class="note">{{ note }}</div>{% endif %}
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table" id="dataTable">
+      <thead>
+        <tr>
+          {% for col in columns %}
+            <th data-type="{{ col.type or 'text' }}" class="{{ 'num' if col.type in ('money','balance','qty') }}" tabindex="0">{{ col.label }}<span class="sort-ind"></span></th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          {% for col in columns %}
+            <td data-label="{{ col.label }}" data-sort="{{ row[col.key] if row[col.key] is not none else '' }}"
+                class="{{ 'num' if col.type in ('money','balance','qty') }} {{ amount_class(col, row) }}">{{ linked(row, col) }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if totals %}
+      <tfoot>
+        <tr>
+          {% for col in columns %}
+            {% if loop.first %}<td data-label="">Total</td>
+            {% elif col.key in totals %}<td class="num" data-label="{{ col.label }}">{{ totals[col.key]|inr }}</td>
+            {% else %}<td class="hide-mobile"></td>{% endif %}
+          {% endfor %}
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% else %}
+    <div class="empty">
+      <h2>Nothing to show</h2>
+      <p>No {{ title|lower }} {% if filter_from or filter_to %}in the selected dates. Try a wider date range.{% else %}have been synced for {{ dept_label }} yet.{% endif %}</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

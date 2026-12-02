@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import search_box, page_head with context %}
+{% block title %}{{ 'Receivables' if side == 'receivable' else 'Payables' }}{% endblock %}
+{% block content %}
+{{ page_head('Money to receive' if side == 'receivable' else 'Money to pay',
+             sub='Pending bills from customers' if side == 'receivable' else 'Pending bills to suppliers') }}
+
+<nav class="tabs">
+  <a href="{{ url_for('outstanding') }}" class="tab {{ 'active' if side == 'receivable' }}">Receivables (customers)</a>
+  <a href="{{ url_for('outstanding', side='payable') }}" class="tab {{ 'active' if side == 'payable' }}">Payables (suppliers)</a>
+</nav>
+
+<section class="statement">
+  <div class="fig {{ 'fig-good' if side == 'receivable' else 'fig-owe' }}">
+    <div class="fig-label">Total {{ 'to receive' if side == 'receivable' else 'to pay' }}</div>
+    <div class="fig-value"><small>₹</small>{{ total|inr }}</div>
+    <div class="fig-sub">{{ bills|length if bills else party_rows|length }} {{ 'bills' if bills else 'parties' }}</div>
+  </div>
+  {% if bills %}
+    {% for label, value in buckets.items() %}
+    <div class="fig">
+      <div class="fig-label">{{ label }} old</div>
+      <div class="fig-value {{ 'overdue' if label == 'Over 90 days' and value > 0 }}"><small>₹</small>{{ value|inr }}</div>
+    </div>
+    {% endfor %}
+  {% endif %}
+</section>
+
+<div class="panel panel-flush">
+  {% if bills %}
+  <div class="toolbar">{{ search_box('billTable', 'Search party or bill…', bills|length) }}</div>
+  <div class="table-wrap">
+    <table class="data-table" id="billTable">
+      <thead><tr><th>Party<span class="sort-ind"></span></th><th>Bill<span class="sort-ind"></span></th><th data-type="date">Bill date<span class="sort-ind"></span></th>
+        <th class="num" data-type="qty">Age (days)<span class="sort-ind"></span></th><th class="num" data-type="money">Pending (₹)<span class="sort-ind"></span></th></tr></thead>
+      <tbody>
+        {% for b in bills %}
+        <tr>
+          <td data-label="Party" data-sort="{{ b.party }}"><a href="{{ url_for('ledger_detail', name=b.party) }}">{{ b.party }}</a></td>
+          <td data-label="Bill" data-sort="{{ b.bill_name or '' }}">{{ b.bill_name or '—' }}</td>
+          <td data-label="Bill date" data-sort="{{ b.bill_date or '' }}">{{ b.bill_date|nicedate }}</td>
+          <td data-label="Age" class="num {{ 'overdue' if b.age and b.age > 90 }}" data-sort="{{ b.age or 0 }}">{{ b.age if b.age is not none else '—' }}</td>
+          <td data-label="Pending" class="num" data-sort="{{ b.amount }}">{{ b.amount|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><td data-label="">Total</td><td class="hide-mobile"></td><td class="hide-mobile"></td><td class="hide-mobile"></td>
+        <td class="num" data-label="Pending">{{ total|inr }}</td></tr></tfoot>
+    </table>
+  </div>
+  {% elif party_rows %}
+  <div class="note">These parties don't keep bill-by-bill balances in Tally, so totals are shown per party.
+    Turn on "Maintain balances bill-by-bill" on the party ledger in Tally to see each bill and its age.</div>
+  <div class="toolbar">{{ search_box('partyTable', 'Search party…', party_rows|length) }}</div>
+  <div class="table-wrap">
+    <table class="data-table" id="partyTable">
+      <thead><tr><th>Party<span class="sort-ind"></span></th><th>Group<span class="sort-ind"></span></th><th class="num" data-type="money">Balance (₹)<span class="sort-ind"></span></th></tr></thead>
+      <tbody>
+        {% for p in party_rows %}
+        <tr>
+          <td data-label="Party" data-sort="{{ p.name }}"><a href="{{ url_for('ledger_detail', name=p.name) }}">{{ p.name }}</a></td>
+          <td data-label="Group" data-sort="{{ p.parent or '' }}">{{ p.parent or '—' }}</td>
+          <td data-label="Balance" class="num" data-sort="{{ p.amount }}">{{ p.amount|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h2>All settled</h2><p>Nothing is pending.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

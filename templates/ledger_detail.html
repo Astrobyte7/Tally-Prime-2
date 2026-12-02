@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import search_box, page_head with context %}
+{% block title %}{{ ledger.name }}{% endblock %}
+{% block content %}
+{{ page_head(ledger.name, sub=ledger.parent, back={'url': url_for('ledgers'), 'label': 'All ledgers'}) }}
+
+<section class="statement">
+  <div class="fig"><div class="fig-label">Opening balance</div><div class="fig-value {{ 'amt-dr' if ledger.opening_balance < 0 else 'amt-cr' if ledger.opening_balance > 0 }}">{{ ledger.opening_balance|drcr }}</div></div>
+  <div class="fig"><div class="fig-label">Total debit{% if filter_from or filter_to %} (selected dates){% endif %}</div><div class="fig-value">{{ total_dr|inr }}</div></div>
+  <div class="fig"><div class="fig-label">Total credit{% if filter_from or filter_to %} (selected dates){% endif %}</div><div class="fig-value">{{ total_cr|inr }}</div></div>
+  <div class="fig"><div class="fig-label">Closing balance</div><div class="fig-value {{ 'amt-dr' if ledger.closing_balance < 0 else 'amt-cr' if ledger.closing_balance > 0 }}">{{ ledger.closing_balance|drcr }}</div></div>
+</section>
+
+{% if ledger.gstin or ledger.pan or ledger.state or ledger.phone or ledger.email or ledger.address %}
+<div class="panel">
+  <dl class="detail-grid">
+    {% if ledger.gstin %}<div><dt>GSTIN</dt><dd>{{ ledger.gstin }}</dd></div>{% endif %}
+    {% if ledger.pan %}<div><dt>PAN</dt><dd>{{ ledger.pan }}</dd></div>{% endif %}
+    {% if ledger.state %}<div><dt>State</dt><dd>{{ ledger.state }}</dd></div>{% endif %}
+    {% if ledger.phone %}<div><dt>Phone</dt><dd>{{ ledger.phone }}</dd></div>{% endif %}
+    {% if ledger.email %}<div><dt>Email</dt><dd>{{ ledger.email }}</dd></div>{% endif %}
+    {% if ledger.address %}<div class="wide"><dt>Address</dt><dd class="pre">{{ ledger.address }}</dd></div>{% endif %}
+  </dl>
+</div>
+{% endif %}
+
+{% if bills %}
+<div class="panel panel-flush">
+  <div class="panel-head"><h2>Pending bills</h2><span class="muted small">{{ bills|length }} bills</span></div>
+  <div class="table-wrap">
+    <table class="data-table no-sort">
+      <thead><tr><th>Bill</th><th>Bill date</th><th class="num">Age (days)</th><th class="num">Pending (₹)</th></tr></thead>
+      <tbody>
+        {% for b in bills %}
+        <tr>
+          <td data-label="Bill">{{ b.bill_name or '—' }}</td>
+          <td data-label="Bill date">{{ b.bill_date|nicedate }}</td>
+          <td data-label="Age" class="num {{ 'overdue' if b.age and b.age > 90 }}">{{ b.age if b.age is not none else '—' }}</td>
+          <td data-label="Pending" class="num">{{ b.amount|drcr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="panel panel-flush">
+  <div class="panel-head"><h2>Ledger statement</h2></div>
+  <div class="toolbar">
+    <form class="filters" method="get">
+      <label>From <input type="date" name="from" value="{{ filter_from or '' }}"></label>
+      <label>To <input type="date" name="to" value="{{ filter_to or '' }}"></label>
+      <button class="btn btn-secondary" type="submit">Apply</button>
+      {% if filter_from or filter_to %}<a class="btn btn-ghost" href="{{ request.path }}">Clear</a>{% endif %}
+    </form>
+    {{ search_box('stmtTable', 'Search entries…', entries|length) }}
+  </div>
+  {% if entries %}
+  <div class="table-wrap">
+    <table class="data-table" id="stmtTable">
+      <thead><tr><th data-type="date">Date<span class="sort-ind"></span></th><th>Particulars<span class="sort-ind"></span></th><th>Voucher<span class="sort-ind"></span></th><th>No.<span class="sort-ind"></span></th>
+        <th class="num" data-type="money">Debit (₹)<span class="sort-ind"></span></th><th class="num" data-type="money">Credit (₹)<span class="sort-ind"></span></th></tr></thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td data-label="Date" data-sort="{{ e.voucher_date }}">{{ e.voucher_date|nicedate }}</td>
+          <td data-label="Particulars" data-sort="{{ e.party_name or '' }}">{{ e.party_name if e.party_name and e.party_name != ledger.name else (e.narration or '—') }}</td>
+          <td data-label="Voucher" data-sort="{{ e.voucher_type }}">{{ e.voucher_type }}</td>
+          <td data-label="No." data-sort="{{ e.voucher_number or '' }}"><a href="{{ url_for('voucher_detail', guid=e.guid) }}">{{ e.voucher_number or 'Open' }}</a></td>
+          <td data-label="Debit" class="num amt-dr" data-sort="{{ -e.amount if e.amount < 0 else 0 }}">{{ (-e.amount)|inr if e.amount < 0 else '' }}</td>
+          <td data-label="Credit" class="num amt-cr" data-sort="{{ e.amount if e.amount > 0 else 0 }}">{{ e.amount|inr if e.amount > 0 else '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><td data-label="">Total</td><td class="hide-mobile"></td><td class="hide-mobile"></td><td class="hide-mobile"></td>
+        <td class="num" data-label="Debit">{{ total_dr|inr }}</td><td class="num" data-label="Credit">{{ total_cr|inr }}</td></tr></tfoot>
+    </table>
+  </div>
+  {% else %}<div class="empty"><p>No transactions for this ledger{% if filter_from or filter_to %} in the selected dates{% endif %}.</p></div>{% endif %}
+</div>
+{% endblock %}

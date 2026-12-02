@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Page not found' if code == 404 else 'Something went wrong' }}{% endblock %}
+{% block content %}
+<div class="panel empty">
+  <h2>{{ 'Page not found' if code == 404 else 'That request could not be completed' }}</h2>
+  <p>{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('home') }}">Go to all departments</a>
+</div>
+{% endblock %}
+{% block bare %}
+<div class="login-main error-page">
+  <div class="login-card">
+    <h2>{{ 'Page not found' if code == 404 else 'That request could not be completed' }}</h2>
+    <p class="muted">{{ message }}</p>
+    <a class="btn btn-primary btn-block" href="{{ url_for('login') }}">Go to sign in</a>
+  </div>
+</div>
+{% endblock %}

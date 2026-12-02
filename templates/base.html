@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}TallySync{% endblock %} · TallySync</title>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/plex-sans-400.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ app_version }}">
+</head>
+<body class="{{ dept_class(dept) if dept else '' }}" data-csrf="{{ csrf_token() }}"
+      data-status-url="{{ url_for('status_json') }}" data-sync-url="{{ url_for('request_sync') }}" data-dept="{{ dept or '' }}">
+{% if session.get('user') %}
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="brand-mark">TS</span>
+        <div>
+          <div class="brand-name">TallySync</div>
+          <div class="brand-sub">Tally data, live</div>
+        </div>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="{{ url_for('home') }}" class="nav-link {{ 'active' if request.endpoint == 'home' }}">All departments</a>
+        {% for section in nav_sections() %}
+          <div class="nav-section {{ section.cls }}">
+            <a class="nav-heading" href="{{ section.links[0].url }}">
+              <span class="label">{{ section.label }}</span>
+              <span class="nav-dot" data-dept-dot="{{ section.key }}" title="Connection"></span>
+            </a>
+            {% if section.current %}
+              {% for item in section.links %}
+                <a href="{{ item.url }}" class="nav-link nav-sub {{ 'active' if item.active }}">{{ item.label }}</a>
+              {% endfor %}
+            {% endif %}
+          </div>
+        {% endfor %}
+        <a href="{{ url_for('sync_page') }}" class="nav-link nav-sync {{ 'active' if request.endpoint == 'sync_page' }}">Synchronization</a>
+      </nav>
+      <div class="sidebar-foot">v{{ app_version }} · read-only copy of Tally</div>
+    </aside>
+    <div class="backdrop" id="backdrop"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div class="topbar-spacer"></div>
+        <a href="{{ url_for('sync_page') }}" class="status-pill" id="statusPill" data-state="unknown">
+          <span class="dot"></span><span class="label">Checking…</span>
+        </a>
+        <details class="user-menu">
+          <summary><span class="avatar">{{ session['user'][:1]|upper }}</span><span class="uname">{{ session['user'] }}</span></summary>
+          <div class="user-menu-list">
+            <a href="{{ url_for('account') }}">My account</a>
+            <a href="{{ url_for('sync_page') }}">Synchronization</a>
+            <form method="post" action="{{ url_for('logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Log out</button>
+            </form>
+          </div>
+        </details>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}" role="status">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <main class="content">
+        <div class="print-only print-header">
+          <div class="ph-company">{{ company.name if company and company.name else 'TallySync' }}{% if dept_label %} · {{ dept_label }}{% endif %}</div>
+          <div class="ph-meta">
+            <span>{{ self.title() }}{% if request.args.get('from') or request.args.get('to') %} · {{ (request.args.get('from') or '')|nicedate }} to {{ (request.args.get('to') or '')|nicedate }}{% endif %}</span>
+            <span>Printed {{ printed_at }} by {{ session['user'] }}</span>
+          </div>
+        </div>
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% else %}
+  {% block bare %}{% endblock %}
+{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ app_version }}"></script>
+</body>
+</html>

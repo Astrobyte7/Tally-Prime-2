@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block title %}{{ v.voucher_type }} {{ v.voucher_number or '' }}{% endblock %}
+{% block content %}
+{{ page_head(v.voucher_type ~ ' ' ~ (v.voucher_number or ''),
+             sub=v.voucher_date|nicedate ~ (', ' ~ v.party_name if v.party_name else ''),
+             back={'url': url_for('vouchers', type=v.base_type), 'label': 'All ' ~ v.base_type ~ ' vouchers'}) }}
+
+<div class="panel">
+  <div class="detail-head">
+    <dl class="detail-grid">
+      <div><dt>Date</dt><dd>{{ v.voucher_date|nicedate }}</dd></div>
+      <div><dt>{{ party_label }}</dt><dd>{% if v.party_name %}<a href="{{ url_for('ledger_detail', name=v.party_name) }}">{{ v.party_name }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Voucher type</dt><dd>{{ v.voucher_type }}{% if v.base_type != v.voucher_type %} <span class="muted">({{ v.base_type }})</span>{% endif %}</dd></div>
+      <div><dt>Reference</dt><dd>{{ v.reference or '—' }}</dd></div>
+      {% if party and party.gstin %}<div><dt>Party GSTIN</dt><dd>{{ party.gstin }}</dd></div>{% endif %}
+      {% if party and party.state %}<div><dt>Party state</dt><dd>{{ party.state }}</dd></div>{% endif %}
+      {% if v.narration %}<div class="wide"><dt>Narration</dt><dd>{{ v.narration }}</dd></div>{% endif %}
+    </dl>
+    <div class="detail-amount">₹{{ v.amount|inr }}</div>
+  </div>
+  {% if is_order %}<div class="note">This is an order. It doesn't change stock or accounts until it is converted in Tally.</div>{% endif %}
+</div>
+
+{% if items %}
+<div class="panel panel-flush">
+  <div class="panel-head"><h2>Items</h2><span class="muted small">{{ items|length }} lines</span></div>
+  <div class="table-wrap">
+    <table class="data-table no-sort">
+      <thead><tr><th>Stock item</th><th class="num">Quantity</th><th class="num">Rate (₹)</th><th class="num">Amount (₹)</th><th>Godown</th><th>Stock</th></tr></thead>
+      <tbody>
+        {% for i in items %}
+        <tr>
+          <td data-label="Item"><a href="{{ url_for('item_detail', name=i.item) }}">{{ i.item }}</a></td>
+          <td data-label="Quantity" class="num"><span>{{ i.qty|qty }} <span class="muted">{{ i.unit or '' }}</span></span></td>
+          <td data-label="Rate" class="num">{{ i.rate|inr }}</td>
+          <td data-label="Amount" class="num">{{ i.amount|inr }}</td>
+          <td data-label="Godown">{{ i.godown or '—' }}</td>
+          <td data-label="Stock">{% if i.direction == 'in' %}<span class="pill pill-in">In</span>{% elif i.direction == 'out' %}<span class="pill pill-out">Out</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><td data-label="">Total</td><td class="hide-mobile"></td><td class="hide-mobile"></td>
+        <td class="num" data-label="Amount">{{ items|sum(attribute='amount')|inr }}</td><td class="hide-mobile"></td><td class="hide-mobile"></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if lines %}
+<div class="panel panel-flush">
+  <div class="panel-head"><h2>Accounting entries</h2></div>
+  <div class="table-wrap">
+    <table class="data-table no-sort">
+      <thead><tr><th>Ledger</th><th class="num">Debit (₹)</th><th class="num">Credit (₹)</th></tr></thead>
+      <tbody>
+        {% for l in lines %}
+        <tr>
+          <td data-label="Ledger"><a href="{{ url_for('ledger_detail', name=l.ledger) }}">{{ l.ledger }}</a></td>
+          <td data-label="Debit" class="num amt-dr">{{ (-l.amount)|inr if l.amount < 0 else '' }}</td>
+          <td data-label="Credit" class="num amt-cr">{{ l.amount|inr if l.amount > 0 else '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

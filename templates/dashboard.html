@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+{{ page_head(company.name if company and company.name else dept_label ~ ' overview',
+             sub='This financial year, ' ~ fy_label, exports=false) }}
+
+{% if not company %}
+  <div class="panel empty">
+    <h2>No data from the {{ dept_label }} PC yet</h2>
+    <p>Install the connector on that PC with <code>$Department = "{{ dept }}"</code>, then run it once.
+      You can follow its progress on <a href="{{ url_for('sync_page') }}">Synchronization</a>.</p>
+  </div>
+{% endif %}
+
+<section class="statement" aria-label="Key figures">
+  {% if kpi.sales_n or dept == 'accounts' %}
+  <a class="fig" href="{{ url_for('vouchers', type='Sales') }}">
+    <div class="fig-label">Sales</div><div class="fig-value"><small>₹</small>{{ kpi.sales|inr }}</div>
+    <div class="fig-sub">{{ kpi.sales_n }} invoices</div></a>
+  {% endif %}
+  {% if kpi.purchase_n or dept in ('accounts', 'purchase') %}
+  <a class="fig" href="{{ url_for('vouchers', type='Purchase') }}">
+    <div class="fig-label">Purchases</div><div class="fig-value"><small>₹</small>{{ kpi.purchase|inr }}</div>
+    <div class="fig-sub">{{ kpi.purchase_n }} vouchers</div></a>
+  {% endif %}
+  {% if kpi.po_n or dept == 'purchase' %}
+  <a class="fig" href="{{ url_for('vouchers', type='Purchase Order') }}">
+    <div class="fig-label">Purchase orders</div><div class="fig-value"><small>₹</small>{{ kpi.po|inr }}</div>
+    <div class="fig-sub">{{ kpi.po_n }} orders</div></a>
+  {% endif %}
+  {% if kpi.so_n %}
+  <a class="fig" href="{{ url_for('vouchers', type='Sales Order') }}">
+    <div class="fig-label">Sales orders</div><div class="fig-value"><small>₹</small>{{ kpi.so|inr }}</div>
+    <div class="fig-sub">{{ kpi.so_n }} orders</div></a>
+  {% endif %}
+  {% if kpi.grn_n or dept == 'store' %}
+  <a class="fig" href="{{ url_for('vouchers', type='Receipt Note') }}">
+    <div class="fig-label">Goods received</div><div class="fig-value">{{ kpi.grn_n }}</div>
+    <div class="fig-sub">receipt notes</div></a>
+  {% endif %}
+  {% if kpi.dn_n %}
+  <a class="fig" href="{{ url_for('vouchers', type='Delivery Note') }}">
+    <div class="fig-label">Goods sent</div><div class="fig-value">{{ kpi.dn_n }}</div>
+    <div class="fig-sub">delivery notes</div></a>
+  {% endif %}
+  {% if kpi.customer or dept == 'accounts' %}
+  <a class="fig fig-good" href="{{ url_for('outstanding') }}">
+    <div class="fig-label">To receive from customers</div><div class="fig-value"><small>₹</small>{{ kpi.customer|inr }}</div>
+    <div class="fig-sub">outstanding</div></a>
+  {% endif %}
+  {% if kpi.supplier or dept in ('accounts', 'purchase') %}
+  <a class="fig fig-owe" href="{{ url_for('outstanding', side='payable') }}">
+    <div class="fig-label">To pay suppliers</div><div class="fig-value"><small>₹</small>{{ kpi.supplier|inr }}</div>
+    <div class="fig-sub">outstanding</div></a>
+  {% endif %}
+  {% if kpi.cash_bank or dept == 'accounts' %}
+  <a class="fig" href="{{ url_for('ledgers', group='Bank Accounts') }}">
+    <div class="fig-label">Cash and bank</div><div class="fig-value"><small>₹</small>{{ kpi.cash_bank|inr }}</div>
+    <div class="fig-sub">in ₹{{ kpi.receipts|inr }} · out ₹{{ kpi.payments|inr }}</div></a>
+  {% endif %}
+  {% if kpi.stock_items %}
+  <a class="fig" href="{{ url_for('inventory') }}">
+    <div class="fig-label">Stock value</div><div class="fig-value"><small>₹</small>{{ kpi.stock_value|inr }}</div>
+    <div class="fig-sub">{{ kpi.stock_items|qty }} items</div></a>
+  {% endif %}
+</section>
+
+{% if type_counts %}
+<div class="panel">
+  <div class="panel-head"><h2>Vouchers this year</h2><a href="{{ url_for('vouchers') }}">Open all vouchers</a></div>
+  <div class="type-chips">
+    {% for t in type_counts %}
+      <a class="type-chip" href="{{ url_for('vouchers', type=t.base_type) }}">{{ t.base_type }} <strong>{{ t.n }}</strong></a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if monthly %}
+<div class="panel panel-flush">
+  <div class="panel-head"><h2>Month by month</h2></div>
+  <div class="table-wrap">
+    <table class="data-table no-sort">
+      <thead><tr><th>Month</th><th class="num">Vouchers</th><th class="num">Sales (₹)</th><th class="num">Purchases (₹)</th>
+        <th class="num">Purchase orders (₹)</th><th class="num">Receipts (₹)</th><th class="num">Payments (₹)</th></tr></thead>
+      <tbody>
+      {% for m in monthly %}
+        <tr>
+          <td data-label="Month">{{ (m.month ~ '-01')|nicedate|replace('01-', '', 1) }}</td>
+          <td data-label="Vouchers" class="num">{{ m.n }}</td>
+          <td data-label="Sales" class="num">{{ m.sales|inr }}</td>
+          <td data-label="Purchases" class="num">{{ m.purchase|inr }}</td>
+          <td data-label="Purchase orders" class="num">{{ m.po|inr }}</td>
+          <td data-label="Receipts" class="num">{{ m.receipts|inr }}</td>
+          <td data-label="Payments" class="num">{{ m.payments|inr }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<section class="panel-grid">
+  {% for r in recent_lists %}
+  <div class="panel">
+    <div class="panel-head"><h2>{{ r.title }}</h2><a href="{{ url_for('vouchers', type=r.type) }}">See all</a></div>
+    <table class="mini-table"><tbody>
+      {% for v in r.rows %}
+      <tr>
+        <td><a class="strong" href="{{ url_for('voucher_detail', guid=v.guid) }}">{{ v.party_name or v.voucher_type }}</a>
+            <div class="muted small">{{ v.voucher_number }}, {{ v.voucher_date|nicedate }}</div></td>
+        <td class="num">₹{{ v.amount|inr }}</td>
+      </tr>
+      {% endfor %}
+    </tbody></table>
+  </div>
+  {% endfor %}
+  {% if top_debtors %}
+  <div class="panel">
+    <div class="panel-head"><h2>Largest amounts to receive</h2><a href="{{ url_for('outstanding') }}">Outstanding</a></div>
+    <table class="mini-table"><tbody>
+      {% for l in top_debtors %}
+        <tr><td><a class="strong" href="{{ url_for('ledger_detail', name=l.name) }}">{{ l.name }}</a></td>
+            <td class="num amt-cr">₹{{ (-l.closing_balance)|inr }}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </div>
+  {% endif %}
+  {% if low_stock %}
+  <div class="panel">
+    <div class="panel-head"><h2>Out of stock</h2><a href="{{ url_for('inventory') }}">Stock items</a></div>
+    <table class="mini-table"><tbody>
+      {% for i in low_stock %}
+        <tr><td><a class="strong" href="{{ url_for('item_detail', name=i.name) }}">{{ i.name }}</a></td>
+            <td class="num {{ 'overdue' if i.closing_qty < 0 }}">{{ i.closing_qty|qty }} {{ i.unit or '' }}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

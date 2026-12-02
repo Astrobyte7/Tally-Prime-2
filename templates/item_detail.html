@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import search_box, page_head with context %}
+{% block title %}{{ item.name }}{% endblock %}
+{% block content %}
+{{ page_head(item.name, sub=(item.parent or 'Stock item') ~ (', ' ~ item.category if item.category else '') ~ (', HSN ' ~ item.hsn if item.hsn else ''),
+             back={'url': url_for('inventory'), 'label': 'All stock items'}) }}
+
+<section class="statement">
+  <div class="fig"><div class="fig-label">In stock now</div><div class="fig-value {{ 'amt-dr' if item.closing_qty < 0 }}">{{ item.closing_qty|qty }} <small>{{ item.unit or '' }}</small></div><div class="fig-sub">value ₹{{ item.closing_value|inr }}</div></div>
+  <div class="fig"><div class="fig-label">Rate</div><div class="fig-value"><small>₹</small>{{ item.closing_rate|inr }}</div><div class="fig-sub">per {{ item.unit or 'unit' }}</div></div>
+  <div class="fig"><div class="fig-label">Opening</div><div class="fig-value">{{ item.opening_qty|qty }} <small>{{ item.unit or '' }}</small></div><div class="fig-sub">value ₹{{ item.opening_value|inr }}</div></div>
+  <div class="fig"><div class="fig-label">Received</div><div class="fig-value amt-cr">{{ total_in|qty }} <small>{{ item.unit or '' }}</small></div><div class="fig-sub">in synced vouchers</div></div>
+  <div class="fig"><div class="fig-label">Issued</div><div class="fig-value amt-dr">{{ total_out|qty }} <small>{{ item.unit or '' }}</small></div><div class="fig-sub">in synced vouchers</div></div>
+</section>
+
+<div class="panel panel-flush">
+  <div class="panel-head"><h2>Movements and orders</h2></div>
+  <div class="toolbar">{{ search_box('moveTable', 'Search movements…', moves|length) }}</div>
+  {% if moves %}
+  <div class="table-wrap">
+    <table class="data-table" id="moveTable">
+      <thead><tr><th data-type="date">Date<span class="sort-ind"></span></th><th>Voucher<span class="sort-ind"></span></th><th>No.<span class="sort-ind"></span></th><th>Party<span class="sort-ind"></span></th>
+        <th class="num" data-type="qty">In<span class="sort-ind"></span></th><th class="num" data-type="qty">Out<span class="sort-ind"></span></th><th class="num" data-type="money">Rate (₹)<span class="sort-ind"></span></th><th class="num" data-type="money">Amount (₹)<span class="sort-ind"></span></th><th>Godown<span class="sort-ind"></span></th></tr></thead>
+      <tbody>
+        {% for m in moves %}
+        {% set is_order = m.base_type in order_types %}
+        <tr class="{{ 'row-order' if is_order }}">
+          <td data-label="Date" data-sort="{{ m.voucher_date }}">{{ m.voucher_date|nicedate }}</td>
+          <td data-label="Voucher" data-sort="{{ m.voucher_type }}">{{ m.voucher_type }}{% if is_order %} <span class="pill">order</span>{% endif %}</td>
+          <td data-label="No." data-sort="{{ m.voucher_number or '' }}"><a href="{{ url_for('voucher_detail', guid=m.guid) }}">{{ m.voucher_number or 'Open' }}</a></td>
+          <td data-label="Party" data-sort="{{ m.party_name or '' }}">{{ m.party_name or '—' }}</td>
+          <td data-label="In" class="num amt-cr" data-sort="{{ m.qty if m.direction == 'in' else 0 }}">{{ m.qty|qty if m.direction == 'in' else '' }}</td>
+          <td data-label="Out" class="num amt-dr" data-sort="{{ m.qty if m.direction == 'out' else 0 }}">{{ m.qty|qty if m.direction == 'out' else '' }}</td>
+          <td data-label="Rate" class="num" data-sort="{{ m.rate }}">{{ m.rate|inr }}</td>
+          <td data-label="Amount" class="num" data-sort="{{ m.amount }}">{{ m.amount|inr }}</td>
+          <td data-label="Godown" data-sort="{{ m.godown or '' }}">{{ m.godown or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small table-note">Orders are listed for reference. They don't change stock.</p>
+  {% else %}<div class="empty"><p>No vouchers with this item have been synced.</p></div>{% endif %}
+</div>
+{% endblock %}

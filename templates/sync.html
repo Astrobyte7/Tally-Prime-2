@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block title %}Synchronization{% endblock %}
+{% block content %}
+{{ page_head('Synchronization', sub='Each Tally PC sends its data every 5 minutes. Use Sync Now for an immediate update.', exports=false) }}
+
+<section class="sync-grid" id="syncPage">
+  {% for b in boxes %}
+  {% set s = b.status %}
+  <article class="sync-card {{ dept_class(s.key) }}" data-dept-box="{{ s.key }}">
+    <div class="sync-card-head">
+      <div>
+        <a class="dept-name" href="{{ url_for('dashboard', src=s.key) }}">{{ s.label }}</a>
+        <div class="dept-company">{{ s.company or 'Waiting for first sync' }}</div>
+      </div>
+      <span class="badge" data-status-badge="connected" data-on="Connected" data-off="Not connected"
+            data-state="{{ 'on' if s.connected else 'off' }}">{{ 'Connected' if s.connected else 'Not connected' }}</span>
+    </div>
+    <dl class="kv-list">
+      <div><dt>Connector</dt><dd data-status-bool="connector_online" data-on="Running" data-off="Not running">{{ 'Running' if s.connector_online else 'Not running' }}</dd></div>
+      <div><dt>Tally</dt><dd data-status-bool="tally_reachable" data-on="Open" data-off="Not open">{{ 'Open' if s.tally_reachable else 'Not open' }}</dd></div>
+      <div><dt>Last sync</dt><dd data-status="last_sync_display">{{ s.last_sync_display }}</dd></div>
+      <div><dt>Last check-in</dt><dd data-status="last_heartbeat_display">{{ s.last_heartbeat_display }}</dd></div>
+      <div><dt>Computer</dt><dd>{{ s.connector_host or '—' }}</dd></div>
+      <div><dt>Department key</dt><dd><code>{{ s.key }}</code>{% if s.connector_version %} <span class="muted small">v{{ s.connector_version }}</span>{% endif %}</dd></div>
+    </dl>
+    <div class="sync-summary" data-status="last_sync_summary">{{ s.last_sync_summary }}</div>
+    <div class="count-grid">
+      {% for label, n in b.counts %}<div class="count-item"><div class="count-n">{{ n|qty }}</div><div class="muted small">{{ label }}</div></div>{% endfor %}
+    </div>
+    <button type="button" class="btn btn-primary btn-block sync-btn" data-src="{{ s.key }}"
+            {{ 'disabled' if s.sync_requested }}>{{ 'Sync pending…' if s.sync_requested else 'Sync now' }}</button>
+    <div class="muted small sync-msg">Syncs automatically every 5 minutes.</div>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="panel panel-flush">
+  <div class="panel-head"><h2>Activity log</h2><span class="muted small">Updates every 10 seconds</span></div>
+  <div class="table-wrap">
+    <table class="data-table log-table">
+      <thead><tr><th>Time</th><th>Department</th><th>Level</th><th>From</th><th>Message</th></tr></thead>
+      <tbody id="logBody">
+        {% for log in logs %}
+        <tr>
+          <td data-label="Time" class="nowrap">{{ log.created_at|localtime('%d-%b %I:%M:%S %p') }}</td>
+          <td data-label="Department">{{ dept_labels.get(log.dept, log.dept or '-') }}</td>
+          <td data-label="Level"><span class="level level-{{ log.level }}">{{ log.level }}</span></td>
+          <td data-label="From">{{ log.source }}</td>
+          <td data-label="Message">{{ log.message }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="muted">No activity yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
